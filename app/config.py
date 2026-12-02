@@ -20,6 +20,10 @@ class Settings(BaseSettings):
   judge0_api_url: str = "https://ce.judge0.com"
   judge0_api_key: Optional[str] = None
   judge0_api_host: Optional[str] = None
+  vercel_token: str | None = None
+  vercel_team_id: str | None = None
+  vercel_project_id: str | None = None
+  vercel_gcc_snapshot_id: str | None = None
   
   class Config:
     env_file=".env"

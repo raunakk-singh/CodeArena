@@ -4,6 +4,14 @@ node_modules/
 frontend/dist/
 __pycache__/
 *.py[cod]
+
 .env
 .env.*
 !.env.example
+
+.vercel/
+
+# Judge0 credentials
+judge0-local/judge0-v1.13.1/judge0.conf
+
+# Vercel Sandbox POC
