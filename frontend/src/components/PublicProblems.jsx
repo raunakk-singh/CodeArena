@@ -94,7 +94,7 @@ export default function PublicProblems() {
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredProblems.map((problem) => (
+            {filteredProblems.slice(0, 10).map((problem) => (
               <button
                 type="button"
                 key={problem.id}

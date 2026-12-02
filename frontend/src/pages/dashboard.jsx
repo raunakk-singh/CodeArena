@@ -21,23 +21,18 @@ import {
   Bell,
   Flame,
   Target,
-  Award,
   TrendingUp,
   Bookmark,
   Play,
   CheckCircle2,
-  Clock,
-  AlertCircle,
-  Sparkles,
   RotateCcw,
   Loader2,
   Command,
   ArrowUpRight,
-  Zap,
   Terminal,
   Calendar,
 } from 'lucide-react';
-import { getProblem, getProblems, getSubmissions } from '../services/auth.js';
+import { getCurrentUser, getProblem, getProblems, getSubmissions } from '../services/auth.js';
 import ProblemEditor from '../components/ProblemEditor.jsx';
 
 // ============================================================================
@@ -47,7 +42,7 @@ const EASE_PREMIUM = [0.22, 1, 0.36, 1]; // Linear / Vercel-inspired smooth cubi
 const EASE_SNAPPY = [0.25, 0.1, 0.25, 1];
 
 // ============================================================================
-// MOCK DATA & DETERMINISTIC HEATMAP GENERATOR
+// NAVIGATION
 // ============================================================================
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -58,218 +53,6 @@ const NAV_ITEMS = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-const STATS_DATA = [
-  {
-    id: 'solved',
-    label: 'Problems Solved',
-    value: 248,
-    suffix: '',
-    prefix: '',
-    delta: '+14 this week',
-    progress: 74,
-    targetLabel: '248 / 335 Goal',
-    icon: CheckCircle2,
-    accent: 'from-purple-500/20 to-violet-500/5',
-  },
-  {
-    id: 'rank',
-    label: 'Global Rank',
-    value: 1420,
-    suffix: '',
-    prefix: '#',
-    delta: 'Top 0.8%',
-    progress: 88,
-    targetLabel: 'Percentile 99.2%',
-    icon: Trophy,
-    accent: 'from-indigo-500/20 to-purple-500/5',
-  },
-  {
-    id: 'streak',
-    label: 'Current Streak',
-    value: 18,
-    suffix: ' days',
-    prefix: '',
-    delta: 'Best: 32 days',
-    progress: 62,
-    targetLabel: '12 days to badge',
-    icon: Flame,
-    accent: 'from-fuchsia-500/20 to-purple-500/5',
-  },
-  {
-    id: 'rating',
-    label: 'Contest Rating',
-    value: 1894,
-    suffix: '',
-    prefix: '',
-    delta: '+46 last contest',
-    progress: 81,
-    targetLabel: 'Knight Tier (1900)',
-    icon: TrendingUp,
-    accent: 'from-violet-500/20 to-indigo-500/5',
-  },
-];
-
-const ANALYTICS_DATA = {
-  '7D': {
-    ratingTrend: [
-      { label: 'Mon', rating: 1848, solved: 3 },
-      { label: 'Tue', rating: 1854, solved: 4 },
-      { label: 'Wed', rating: 1851, solved: 2 },
-      { label: 'Thu', rating: 1868, solved: 5 },
-      { label: 'Fri', rating: 1875, solved: 4 },
-      { label: 'Sat', rating: 1886, solved: 6 },
-      { label: 'Sun', rating: 1894, solved: 5 },
-    ],
-    topics: [
-      { topic: 'DP', count: 14, max: 20 },
-      { topic: 'Graphs', count: 11, max: 20 },
-      { topic: 'Trees', count: 16, max: 20 },
-      { topic: 'Arrays', count: 19, max: 20 },
-      { topic: 'Greedy', count: 9, max: 20 },
-      { topic: 'Binary', count: 12, max: 20 },
-    ],
-    difficulty: [
-      { label: 'Easy', count: 112, color: '#34d399', total: 248 },
-      { label: 'Medium', count: 104, color: '#a855f7', total: 248 },
-      { label: 'Hard', count: 32, color: '#f43f5e', total: 248 },
-    ],
-  },
-  '30D': {
-    ratingTrend: [
-      { label: 'W1', rating: 1790, solved: 18 },
-      { label: 'W2', rating: 1815, solved: 22 },
-      { label: 'W3', rating: 1842, solved: 27 },
-      { label: 'W4', rating: 1860, solved: 24 },
-      { label: 'W5', rating: 1879, solved: 31 },
-      { label: 'W6', rating: 1894, solved: 29 },
-    ],
-    topics: [
-      { topic: 'DP', count: 42, max: 60 },
-      { topic: 'Graphs', count: 36, max: 60 },
-      { topic: 'Trees', count: 48, max: 60 },
-      { topic: 'Arrays', count: 55, max: 60 },
-      { topic: 'Greedy', count: 29, max: 60 },
-      { topic: 'Binary', count: 38, max: 60 },
-    ],
-    difficulty: [
-      { label: 'Easy', count: 112, color: '#34d399', total: 248 },
-      { label: 'Medium', count: 104, color: '#a855f7', total: 248 },
-      { label: 'Hard', count: 32, color: '#f43f5e', total: 248 },
-    ],
-  },
-  '90D': {
-    ratingTrend: [
-      { label: 'Aug', rating: 1680, solved: 54 },
-      { label: 'Sep', rating: 1735, solved: 68 },
-      { label: 'Oct', rating: 1810, solved: 79 },
-      { label: 'Nov', rating: 1894, solved: 86 },
-    ],
-    topics: [
-      { topic: 'DP', count: 78, max: 100 },
-      { topic: 'Graphs', count: 64, max: 100 },
-      { topic: 'Trees', count: 82, max: 100 },
-      { topic: 'Arrays', count: 94, max: 100 },
-      { topic: 'Greedy', count: 57, max: 100 },
-      { topic: 'Binary', count: 71, max: 100 },
-    ],
-    difficulty: [
-      { label: 'Easy', count: 112, color: '#34d399', total: 248 },
-      { label: 'Medium', count: 104, color: '#a855f7', total: 248 },
-      { label: 'Hard', count: 32, color: '#f43f5e', total: 248 },
-    ],
-  },
-};
-
-const RECENT_ACTIVITY = [
-  {
-    id: 'sub-1',
-    problem: 'Longest Increasing Subsequence',
-    code: 'LC-300',
-    status: 'Accepted',
-    runtime: '4 ms',
-    percentile: 'Beats 96.4%',
-    language: 'Rust',
-    time: '18 mins ago',
-  },
-  {
-    id: 'sub-2',
-    problem: 'Word Ladder II',
-    code: 'LC-126',
-    status: 'Time Limit Exceeded',
-    runtime: '2000 ms',
-    percentile: 'BFS Optimization',
-    language: 'C++20',
-    time: '2 hours ago',
-  },
-  {
-    id: 'sub-3',
-    problem: 'Merge K Sorted Lists',
-    code: 'LC-023',
-    status: 'Accepted',
-    runtime: '11 ms',
-    percentile: 'Beats 91.2%',
-    language: 'TypeScript',
-    time: '5 hours ago',
-  },
-  {
-    id: 'sub-4',
-    problem: 'Trapping Rain Water',
-    code: 'LC-042',
-    status: 'Accepted',
-    runtime: '0 ms',
-    percentile: 'Beats 100%',
-    language: 'Go',
-    time: 'Yesterday',
-  },
-];
-
-// Deterministic pseudo-random generator for consistent 20-week heatmap
-function generateHeatmapWeeks(numWeeks = 22) {
-  const weeks = [];
-  const baseDate = new Date(2026, 10, 25); // Nov 25, 2026
-  const totalDays = numWeeks * 7;
-
-  for (let w = 0; w < numWeeks; w++) {
-    const days = [];
-    for (let d = 0; d < 7; d++) {
-      const dayIndex = w * 7 + d;
-      const offsetDays = totalDays - 1 - dayIndex;
-      const cellDate = new Date(baseDate);
-      cellDate.setDate(baseDate.getDate() - offsetDays);
-
-      // Deterministic activity pattern
-      const seed = (w * 17 + d * 31 + 13) % 29;
-      let count = 0;
-      if (seed > 24) count = 6;
-      else if (seed > 19) count = 4;
-      else if (seed > 13) count = 2;
-      else if (seed > 8) count = 1;
-
-      // Boost recent streak days
-      if (offsetDays < 18) {
-        count = Math.max(count, (offsetDays % 4) + 1);
-      }
-
-      const level =
-        count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 5 ? 3 : 4;
-
-      days.push({
-        id: `${w}-${d}`,
-        dateStr: cellDate.toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        }),
-        count,
-        level,
-      });
-    }
-    weeks.push(days);
-  }
-  return weeks;
-}
-
-// ============================================================================
 // REUSABLE PRIMITIVES & MICRO-INTERACTION COMPONENTS
 // ============================================================================
 
@@ -459,8 +242,16 @@ function DashboardSkeleton() {
 // ============================================================================
 // COLLAPSIBLE SIDEBAR (Requirement C)
 // ============================================================================
-function Sidebar({ activeTab, setActiveTab, collapsed, setCollapsed }) {
+function Sidebar({ activeTab, setActiveTab, collapsed, setCollapsed, user }) {
   const [hoveredItem, setHoveredItem] = useState(null);
+  const displayName =
+    [user?.first_name, user?.second_name].filter(Boolean).join(' ') || 'CodeArena User';
+  const initials = displayName
+    .split(' ')
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
   return (
     <motion.aside
@@ -643,7 +434,7 @@ function Sidebar({ activeTab, setActiveTab, collapsed, setCollapsed }) {
           <div className="relative shrink-0">
             <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-600 via-violet-500 to-fuchsia-400 p-[1.5px]">
               <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-xs font-bold text-purple-200">
-                AR
+                {initials}
               </div>
             </div>
             <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-zinc-950" />
@@ -659,10 +450,10 @@ function Sidebar({ activeTab, setActiveTab, collapsed, setCollapsed }) {
                 className="flex-1 min-w-0"
               >
                 <p className="text-xs font-semibold text-zinc-100 truncate group-hover:text-purple-200 transition-colors">
-                  Alex Rivera
+                  {displayName}
                 </p>
                 <p className="text-[11px] text-zinc-500 truncate">
-                  Knight · 1,894 pts
+                  {user?.email || 'CodeArena member'}
                 </p>
               </motion.div>
             )}
@@ -723,40 +514,16 @@ function StatCard({ stat, index }) {
         </motion.div>
       </div>
 
-      {/* Count-Up Primary Metric */}
-      <div className="relative z-10 flex items-baseline justify-between gap-2 mb-4">
+      <div className="relative z-10 mb-3">
         <div className="text-2xl sm:text-3xl font-bold text-zinc-50">
-          <AnimatedCounter
-            value={stat.value}
-            prefix={stat.prefix}
-            suffix={stat.suffix}
-            duration={1.15}
-          />
-        </div>
-        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/20">
-          {stat.delta}
-        </span>
-      </div>
-
-      {/* Animated Progress Bar */}
-      <div className="relative z-10 space-y-1.5">
-        <div className="h-1.5 w-full rounded-full bg-zinc-900 overflow-hidden border border-zinc-800/80">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${stat.progress}%` }}
-            transition={{
-              duration: 0.95,
-              delay: 0.25 + index * 0.09,
-              ease: EASE_PREMIUM,
-            }}
-            className="h-full rounded-full bg-gradient-to-r from-purple-600 via-violet-500 to-fuchsia-400 shadow-[0_0_10px_rgba(168,85,247,0.6)]"
-          />
-        </div>
-        <div className="flex items-center justify-between text-[11px] text-zinc-500">
-          <span>{stat.targetLabel}</span>
-          <span className="text-zinc-400 font-medium">{stat.progress}%</span>
+          {typeof stat.value === 'number' ? (
+            <AnimatedCounter value={stat.value} duration={1.15} />
+          ) : (
+            <span className="text-lg">{stat.value}</span>
+          )}
         </div>
       </div>
+      <p className="relative z-10 text-[11px] text-zinc-500">{stat.description}</p>
     </motion.div>
   );
 }
@@ -764,9 +531,41 @@ function StatCard({ stat, index }) {
 // ============================================================================
 // ACTIVITY HEATMAP (Requirement D)
 // ============================================================================
-function ActivityHeatmap() {
-  const weeks = useMemo(() => generateHeatmapWeeks(24), []);
-  const [hoveredCell, setHoveredCell] = useState(null);
+function ActivityHeatmap({ submissions, loading, error }) {
+  const weeks = useMemo(() => {
+    const countsByDate = new Map();
+    submissions.forEach((submission) => {
+      if (!submission.created_at) return;
+      const date = new Date(submission.created_at);
+      if (Number.isNaN(date.getTime())) return;
+      date.setHours(0, 0, 0, 0);
+      const dateKey = date.getTime();
+      countsByDate.set(dateKey, (countsByDate.get(dateKey) || 0) + 1);
+    });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Array.from({ length: 24 }, (_, weekIndex) =>
+      Array.from({ length: 7 }, (_, dayIndex) => {
+        const daysAgo = (23 - weekIndex) * 7 + (6 - dayIndex);
+        const date = new Date(today);
+        date.setDate(today.getDate() - daysAgo);
+        const count = countsByDate.get(date.getTime()) || 0;
+        const level = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4;
+        return {
+          id: date.getTime(),
+          dateStr: date.toLocaleDateString('en-IN', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          }),
+          count,
+          level,
+        };
+      })
+    );
+  }, [submissions]);
+  const total = weeks.flat().reduce((sum, day) => sum + day.count, 0);
 
   const getLevelClasses = (level) => {
     switch (level) {
@@ -778,10 +577,8 @@ function ActivityHeatmap() {
         return 'bg-purple-800/75 border-purple-600/50';
       case 3:
         return 'bg-purple-600/90 border-purple-400/60 shadow-[0_0_8px_rgba(168,85,247,0.35)]';
-      case 4:
-        return 'bg-purple-400 border-purple-200/80 shadow-[0_0_12px_rgba(192,132,252,0.65)]';
       default:
-        return 'bg-zinc-900 border-zinc-800';
+        return 'bg-purple-400 border-purple-200/80 shadow-[0_0_12px_rgba(192,132,252,0.65)]';
     }
   };
 
@@ -798,474 +595,112 @@ function ActivityHeatmap() {
             <Calendar className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-zinc-100">
-              Submission Activity
-            </h2>
+            <h2 className="text-sm font-semibold text-zinc-100">Submission Activity</h2>
             <p className="text-xs text-zinc-500">
-              412 submissions across the last 24 weeks
+              {loading ? 'Loading your submissions...' : error ? 'Activity unavailable' : `${total} submissions across the last 24 weeks`}
             </p>
           </div>
         </div>
-
-        {/* Intensity Legend */}
-        <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-          <span>Less</span>
-          {[0, 1, 2, 3, 4].map((lvl) => (
-            <span
-              key={lvl}
-              className={`w-3 h-3 rounded-[3px] border ${getLevelClasses(lvl)}`}
-            />
-          ))}
-          <span>More</span>
-        </div>
       </div>
 
-      {/* Heatmap Matrix */}
-      <div className="relative overflow-x-auto pb-1">
-        <div className="inline-flex gap-1.5 min-w-full justify-between">
-          {weeks.map((week, wIdx) => (
-            <div key={wIdx} className="flex flex-col gap-1.5">
-              {week.map((day, dIdx) => (
-                <motion.div
-                  key={day.id}
-                  initial={{ opacity: 0, scale: 0.6 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{
-                    duration: 0.28,
-                    delay: 0.36 + wIdx * 0.012 + dIdx * 0.008,
-                    ease: EASE_PREMIUM,
-                  }}
-                  whileHover={{
-                    scale: 1.35,
-                    zIndex: 20,
-                  }}
-                  onMouseEnter={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    setHoveredCell({
-                      ...day,
-                      x: rect.left + rect.width / 2,
-                      y: rect.top,
-                    });
-                  }}
-                  onMouseLeave={() => setHoveredCell(null)}
-                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[4px] border cursor-pointer transition-colors duration-200 ${getLevelClasses(
-                    day.level
-                  )}`}
-                />
+      {loading ? (
+        <p className="py-8 text-center text-sm text-zinc-500">Loading submission activity...</p>
+      ) : error ? (
+        <p role="alert" className="py-8 text-center text-sm text-rose-300">{error}</p>
+      ) : submissions.length === 0 ? (
+        <p className="py-8 text-center text-sm text-zinc-500">
+          Your activity will appear here after your first submission.
+        </p>
+      ) : (
+        <>
+          <div className="flex items-center justify-end gap-1.5 text-[11px] text-zinc-500 mb-3">
+            <span>Less</span>
+            {[0, 1, 2, 3, 4].map((level) => (
+              <span
+                key={level}
+                className={`w-3 h-3 rounded-[3px] border ${getLevelClasses(level)}`}
+              />
+            ))}
+            <span>More</span>
+          </div>
+          <div className="relative overflow-x-auto pb-1">
+            <div className="inline-flex gap-1.5 min-w-full justify-between">
+              {weeks.map((week, weekIndex) => (
+                <div key={weekIndex} className="flex flex-col gap-1.5">
+                  {week.map((day) => (
+                    <div
+                      key={day.id}
+                      title={`${day.count} ${day.count === 1 ? 'submission' : 'submissions'} on ${day.dateStr}`}
+                      className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[4px] border ${getLevelClasses(day.level)}`}
+                    />
+                  ))}
+                </div>
               ))}
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Floating Tooltip */}
-      <AnimatePresence>
-        {hoveredCell && (
-          <motion.div
-            initial={{ opacity: 0, y: 4, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.95 }}
-            transition={{ duration: 0.14 }}
-            style={{
-              position: 'fixed',
-              left: hoveredCell.x,
-              top: hoveredCell.y - 44,
-              transform: 'translateX(-50%)',
-            }}
-            className="z-50 pointer-events-none px-2.5 py-1.5 rounded-lg bg-zinc-900/95 backdrop-blur-md border border-zinc-700/80 shadow-xl text-xs whitespace-nowrap"
-          >
-            <span className="font-semibold text-purple-300">
-              {hoveredCell.count}{' '}
-              {hoveredCell.count === 1 ? 'problem' : 'problems'}
-            </span>{' '}
-            <span className="text-zinc-400">on {hoveredCell.dateStr}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </>
+      )}
     </motion.section>
   );
 }
 
 // ============================================================================
-// ANALYTICS CHARTS SECTION (Requirement E)
+// PERFORMANCE ANALYTICS PLACEHOLDERS
 // ============================================================================
 function AnalyticsSection() {
-  const [timeframe, setTimeframe] = useState('7D');
-  const [hoveredPoint, setHoveredPoint] = useState(null);
-  const [hoveredSegment, setHoveredSegment] = useState(null);
-
-  const currentData = ANALYTICS_DATA[timeframe];
-
-  // Build SVG path coordinates for Rating Trend Line Chart
-  const chartWidth = 420;
-  const chartHeight = 165;
-  const padX = 24;
-  const padY = 22;
-
-  const { linePath, areaPath, points } = useMemo(() => {
-    const items = currentData.ratingTrend;
-    const minVal = Math.min(...items.map((d) => d.rating)) - 15;
-    const maxVal = Math.max(...items.map((d) => d.rating)) + 15;
-    const range = Math.max(maxVal - minVal, 1);
-
-    const pts = items.map((d, idx) => {
-      const x =
-        padX +
-        (idx / Math.max(items.length - 1, 1)) * (chartWidth - padX * 2);
-      const y =
-        chartHeight -
-        padY -
-        ((d.rating - minVal) / range) * (chartHeight - padY * 2);
-      return { ...d, x, y };
-    });
-
-    const dLine = pts
-      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-      .join(' ');
-
-    const dArea = `${dLine} L ${pts[pts.length - 1].x.toFixed(1)} ${
-      chartHeight - padY
-    } L ${pts[0].x.toFixed(1)} ${chartHeight - padY} Z`;
-
-    return { linePath: dLine, areaPath: dArea, points: pts };
-  }, [currentData]);
-
-  // Donut Chart geometry
-  const radius = 54;
-  const circumference = 2 * Math.PI * radius;
-  let accumulatedPercent = 0;
+  const analytics = [
+    {
+      title: 'Rating Trajectory',
+      description: 'Contest rating history will be available when contests are implemented.',
+      icon: TrendingUp,
+    },
+    {
+      title: 'Problems by Topic',
+      description: 'Topic breakdowns will be available as problem analytics are developed.',
+      icon: BarChart3,
+    },
+    {
+      title: 'Difficulty Split',
+      description: 'Difficulty analytics will appear when supported by submission data.',
+      icon: Target,
+    },
+  ];
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.55, delay: 0.42, ease: EASE_PREMIUM }}
-      className="space-y-4"
-    >
-      {/* Section Header + Timeframe Pill Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-zinc-100">
-            Performance Analytics
-          </h2>
-          <p className="text-xs text-zinc-500">
-            Rating progression, topic mastery, and difficulty split
-          </p>
-        </div>
-
-        <div className="inline-flex items-center p-1 rounded-xl bg-zinc-950 border border-zinc-800/90">
-          {['7D', '30D', '90D'].map((tf) => {
-            const active = timeframe === tf;
-            return (
-              <button
-                key={tf}
-                onClick={() => {
-                  setHoveredPoint(null);
-                  setTimeframe(tf);
-                }}
-                className={`relative px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
-                  active
-                    ? 'text-white'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="analyticsTimeframePill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-purple-600/30 border border-purple-500/40"
-                  />
-                )}
-                <span className="relative z-10">{tf}</span>
-              </button>
-            );
-          })}
-        </div>
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-base font-semibold text-zinc-100">Performance Analytics</h2>
+        <p className="text-xs text-zinc-500">Personal performance breakdowns are not available yet.</p>
       </div>
-
-      {/* 3-Column Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* 1. Progressive Line Chart (Rating Trajectory) */}
-        <div className="lg:col-span-5 rounded-xl bg-zinc-950/90 border border-zinc-800/80 p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <div>
-              <h3 className="text-sm font-medium text-zinc-200">
-                Rating Trajectory
-              </h3>
-              <p className="text-xs text-zinc-500">
-                Peak: 1,894 (+4.8% growth)
-              </p>
-            </div>
-            {hoveredPoint ? (
-              <motion.div
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-right"
-              >
-                <span className="text-xs font-semibold text-purple-300 block">
-                  {hoveredPoint.rating} pts
-                </span>
-                <span className="text-[11px] text-zinc-500">
-                  {hoveredPoint.label} · {hoveredPoint.solved} solved
-                </span>
-              </motion.div>
-            ) : (
-              <span className="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
-                +104 pts
-              </span>
-            )}
-          </div>
-
-          <div className="relative w-full h-44 mt-2">
-            <svg
-              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-              className="w-full h-full overflow-visible"
-            >
-              <defs>
-                <linearGradient id="ratingAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#a855f7" stopOpacity="0.32" />
-                  <stop offset="100%" stopColor="#a855f7" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-
-              {/* Subtle Horizontal Grid Lines */}
-              {[0.25, 0.5, 0.75].map((ratio, idx) => (
-                <line
-                  key={idx}
-                  x1={padX}
-                  x2={chartWidth - padX}
-                  y1={chartHeight * ratio}
-                  y2={chartHeight * ratio}
-                  stroke="#27272a"
-                  strokeDasharray="3 3"
-                  strokeWidth="1"
-                />
-              ))}
-
-              {/* Area Fill */}
-              <motion.path
-                key={`area-${timeframe}`}
-                d={areaPath}
-                fill="url(#ratingAreaGrad)"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.65, ease: EASE_PREMIUM }}
-              />
-
-              {/* Progressive Line Path */}
-              <motion.path
-                key={`line-${timeframe}`}
-                d={linePath}
-                fill="none"
-                stroke="#a855f7"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ pathLength: 0, opacity: 0.4 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.85, ease: EASE_PREMIUM }}
-              />
-
-              {/* Hover Vertical Crosshair */}
-              {hoveredPoint && (
-                <line
-                  x1={hoveredPoint.x}
-                  x2={hoveredPoint.x}
-                  y1={padY - 6}
-                  y2={chartHeight - padY}
-                  stroke="#a855f7"
-                  strokeOpacity="0.45"
-                  strokeDasharray="2 2"
-                />
-              )}
-
-              {/* Interactive Data Nodes */}
-              {points.map((pt, idx) => {
-                const isSelected = hoveredPoint?.label === pt.label;
-                return (
-                  <g
-                    key={`${timeframe}-${pt.label}`}
-                    className="cursor-pointer"
-                    onMouseEnter={() => setHoveredPoint(pt)}
-                    onMouseLeave={() => setHoveredPoint(null)}
-                  >
-                    <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
-                    <motion.circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={isSelected ? 5.5 : 3.5}
-                      fill={isSelected ? '#e9d5ff' : '#09090b'}
-                      stroke="#a855f7"
-                      strokeWidth={isSelected ? 3 : 2}
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{
-                        delay: 0.25 + idx * 0.06,
-                        duration: 0.3,
-                      }}
-                    />
-                    <text
-                      x={pt.x}
-                      y={chartHeight - 4}
-                      textAnchor="middle"
-                      className="fill-zinc-500 text-[10px] font-medium"
-                    >
-                      {pt.label}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-        </div>
-
-        {/* 2. Animated Bar Chart (Problems by Topic) */}
-        <div className="lg:col-span-4 rounded-xl bg-zinc-950/90 border border-zinc-800/80 p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h3 className="text-sm font-medium text-zinc-200">
-                Problems by Topic
-              </h3>
-              <p className="text-xs text-zinc-500">
-                Algorithmic category distribution
-              </p>
-            </div>
-            <BarChart3 className="w-4 h-4 text-purple-400" />
-          </div>
-
-          <div className="h-44 flex items-end justify-between gap-2.5 pt-4 px-1">
-            {currentData.topics.map((item, idx) => {
-              const heightPct = Math.round((item.count / item.max) * 100);
-              return (
-                <div
-                  key={`${timeframe}-${item.topic}`}
-                  className="group flex-1 h-full flex flex-col items-center justify-end gap-2"
-                >
-                  <span className="text-[11px] font-medium text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity tabular-nums">
-                    {item.count}
-                  </span>
-                  <div className="w-full max-w-[30px] h-28 rounded-t-md bg-zinc-900/90 border border-zinc-800/60 flex items-end overflow-hidden p-0.5">
-                    <motion.div
-                      key={`bar-${timeframe}-${item.topic}`}
-                      initial={{ height: 0 }}
-                      animate={{ height: `${heightPct}%` }}
-                      transition={{
-                        duration: 0.65,
-                        delay: 0.06 * idx,
-                        ease: EASE_PREMIUM,
-                      }}
-                      className="w-full rounded-t-[4px] bg-gradient-to-t from-purple-700 via-purple-500 to-fuchsia-400 group-hover:brightness-110 transition-[filter]"
-                    />
-                  </div>
-                  <span className="text-[11px] text-zinc-500 group-hover:text-zinc-300 transition-colors">
-                    {item.topic}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 3. Animated Donut Chart (Difficulty Breakdown) */}
-        <div className="lg:col-span-3 rounded-xl bg-zinc-950/90 border border-zinc-800/80 p-5 flex flex-col justify-between">
-          <div>
-            <h3 className="text-sm font-medium text-zinc-200">
-              Difficulty Split
-            </h3>
-            <p className="text-xs text-zinc-500">248 total solved</p>
-          </div>
-
-          <div className="relative flex items-center justify-center my-2">
-            <svg className="w-36 h-36 -rotate-90" viewBox="0 0 140 140">
-              <circle
-                cx="70"
-                cy="70"
-                r={radius}
-                fill="none"
-                stroke="#18181b"
-                strokeWidth="12"
-              />
-              {currentData.difficulty.map((seg, idx) => {
-                const pct = seg.count / seg.total;
-                const dashArray = `${pct * circumference} ${circumference}`;
-                const dashOffset = -accumulatedPercent * circumference;
-                accumulatedPercent += pct;
-                const isHovered = hoveredSegment === seg.label;
-
-                return (
-                  <motion.circle
-                    key={`${timeframe}-${seg.label}`}
-                    cx="70"
-                    cy="70"
-                    r={radius}
-                    fill="none"
-                    stroke={seg.color}
-                    strokeWidth={isHovered ? 14 : 11}
-                    strokeDasharray={dashArray}
-                    strokeDashoffset={dashOffset}
-                    strokeLinecap="round"
-                    onMouseEnter={() => setHoveredSegment(seg.label)}
-                    onMouseLeave={() => setHoveredSegment(null)}
-                    initial={{ opacity: 0, pathLength: 0 }}
-                    animate={{ opacity: 1, pathLength: 1 }}
-                    transition={{
-                      duration: 0.75,
-                      delay: 0.12 * idx,
-                      ease: EASE_PREMIUM,
-                    }}
-                    className="cursor-pointer transition-all duration-200"
-                  />
-                );
-              })}
-            </svg>
-
-            {/* Center Readout */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-xl font-bold text-zinc-100 tabular-nums">
-                {hoveredSegment
-                  ? currentData.difficulty.find(
-                      (d) => d.label === hoveredSegment
-                    )?.count
-                  : 248}
-              </span>
-              <span className="text-[11px] text-zinc-500">
-                {hoveredSegment || 'Solved'}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {analytics.map(({ title, description, icon: Icon }) => (
+          <div
+            key={title}
+            className="min-h-44 rounded-xl bg-zinc-950/90 border border-zinc-800/80 p-5 flex flex-col"
+          >
+            <div className="flex items-center justify-between">
+              <Icon className="w-4 h-4 text-purple-400" />
+              <span className="rounded-full border border-purple-500/25 bg-purple-500/10 px-2 py-0.5 text-[10px] font-medium text-purple-300">
+                Coming Soon
               </span>
             </div>
+            <h3 className="mt-5 text-sm font-medium text-zinc-200">{title}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-500">{description}</p>
           </div>
-
-          {/* Legend */}
-          <div className="space-y-1.5">
-            {currentData.difficulty.map((seg) => (
-              <div
-                key={seg.label}
-                onMouseEnter={() => setHoveredSegment(seg.label)}
-                onMouseLeave={() => setHoveredSegment(null)}
-                className="flex items-center justify-between text-xs cursor-pointer rounded px-1.5 py-0.5 hover:bg-zinc-900/80 transition-colors"
-              >
-                <span className="flex items-center gap-2 text-zinc-400">
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: seg.color }}
-                  />
-                  {seg.label}
-                </span>
-                <span className="font-medium text-zinc-200 tabular-nums">
-                  {seg.count}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        ))}
       </div>
-    </motion.section>
+    </section>
   );
 }
-
 // ============================================================================
-// RECOMMENDED PROBLEMS & RECENT ACTIVITY (Requirements F & I)
+// PROBLEM CATALOG & RECENT SUBMISSIONS
 // ============================================================================
-function BottomWorkspaceGrid({ onSolveToast }) {
+function BottomWorkspaceGrid({
+  onSolveToast,
+  submissions,
+  submissionsLoading,
+  submissionsError,
+}) {
   const [problems, setProblems] = useState([]);
   const [solvingId, setSolvingId] = useState(null);
   const [selectedProblem, setSelectedProblem] = useState(null);
@@ -1313,6 +748,17 @@ function BottomWorkspaceGrid({ onSolveToast }) {
     });
   }, [problems, searchQuery, difficultyFilter]);
 
+  const problemTitlesById = new Map(
+    problems.map((problem) => [problem.id, problem.title])
+  );
+  const recentSubmissions = [...submissions]
+    .sort(
+      (a, b) =>
+        new Date(b.created_at || 0).getTime() -
+        new Date(a.created_at || 0).getTime()
+    )
+    .slice(0, 5);
+
   const getDifficultyStyle = (diff) => {
     switch (diff) {
       case 'Easy':
@@ -1339,20 +785,17 @@ function BottomWorkspaceGrid({ onSolveToast }) {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-              <Sparkles className="w-3.5 h-3.5" />
+              <Code2 className="w-3.5 h-3.5" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-zinc-100">
-                Recommended for You
+                Explore Problems
               </h2>
               <p className="text-xs text-zinc-500">
-                Curated based on your Dynamic Programming & Graph patterns
+                Search and filter coding problems from CodeArena.
               </p>
             </div>
           </div>
-          <span className="text-xs text-purple-400 font-medium hidden sm:inline">
-            AI Match · 96%
-          </span>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2 mb-3">
@@ -1437,12 +880,6 @@ function BottomWorkspaceGrid({ onSolveToast }) {
                       {tag}
                     </span>
                   ))}
-                  {prob.acceptance && <span>· Acc: {prob.acceptance}</span>}
-                  {prob.xp && (
-                    <span className="text-purple-400/90 font-medium">
-                      · {prob.xp}
-                    </span>
-                  )}
                 </div>
               </div>
 
@@ -1507,76 +944,84 @@ function BottomWorkspaceGrid({ onSolveToast }) {
               <h2 className="text-sm font-semibold text-zinc-100">
                 Recent Submissions
               </h2>
-              <p className="text-xs text-zinc-500">Live judge execution log</p>
+              <p className="text-xs text-zinc-500">Your latest submissions</p>
             </div>
           </div>
-          <span className="text-[11px] font-mono text-zinc-500">UTC+5:30</span>
         </div>
 
-        <div className="space-y-2.5">
-          {RECENT_ACTIVITY.map((item, idx) => {
-            const isAccepted = item.status === 'Accepted';
-            return (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, x: 10 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{
-                  duration: 0.42,
-                  delay: idx * 0.08,
-                  ease: EASE_PREMIUM,
-                }}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-900/40 hover:bg-zinc-900/80 border border-zinc-800/70 transition-colors"
-              >
-                <div className="flex items-start gap-3 min-w-0">
-                  <div
-                    className={`mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
-                      isAccepted
-                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-                        : 'bg-amber-500/10 border-amber-500/25 text-amber-400'
-                    }`}
-                  >
-                    {isAccepted ? (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    ) : (
-                      <AlertCircle className="w-3.5 h-3.5" />
-                    )}
-                  </div>
+        {submissionsLoading ? (
+          <p className="py-8 text-center text-xs text-zinc-500">Loading submissions...</p>
+        ) : submissionsError ? (
+          <p role="alert" className="py-8 text-center text-xs text-rose-300">
+            {submissionsError}
+          </p>
+        ) : recentSubmissions.length === 0 ? (
+          <p className="py-8 text-center text-xs text-zinc-500">
+            You haven’t submitted any solutions yet.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {recentSubmissions.map((submission, idx) => {
+              const isAccepted = submission.status === 'Accepted';
+              const statusClass =
+                submission.status === 'Accepted'
+                  ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
+                  : submission.status === 'Compilation Error'
+                    ? 'border-amber-500/25 bg-amber-500/10 text-amber-400'
+                    : submission.status === 'Time Limit Exceeded'
+                      ? 'border-orange-500/25 bg-orange-500/10 text-orange-400'
+                      : ['Wrong Answer', 'Runtime Error'].includes(submission.status)
+                        ? 'border-rose-500/25 bg-rose-500/10 text-rose-400'
+                        : 'border-zinc-700 bg-zinc-800/50 text-zinc-300';
+              const submittedAt = submission.created_at
+                ? new Date(submission.created_at)
+                : null;
+
+              return (
+                <motion.div
+                  key={submission.id}
+                  initial={{ opacity: 0, x: 10 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.42,
+                    delay: idx * 0.08,
+                    ease: EASE_PREMIUM,
+                  }}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-900/40 hover:bg-zinc-900/80 border border-zinc-800/70 transition-colors"
+                >
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-zinc-100 truncate">
-                      {item.problem}
+                      {problemTitlesById.get(submission.problem_id) ||
+                        `Problem #${submission.problem_id}`}
                     </p>
-                    <div className="flex items-center gap-2 text-[11px] text-zinc-500 mt-0.5">
-                      <span
-                        className={
-                          isAccepted ? 'text-emerald-400' : 'text-amber-400'
-                        }
-                      >
-                        {item.status}
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
+                      <span className={`rounded-md border px-1.5 py-0.5 ${statusClass}`}>
+                        {submission.status}
                       </span>
-                      <span>·</span>
                       <span className="font-mono text-zinc-400">
-                        {item.language}
+                        {submission.language}
                       </span>
-                      <span>·</span>
-                      <span>{item.time}</span>
+                      <span>
+                        {submittedAt && !Number.isNaN(submittedAt.getTime())
+                          ? submittedAt.toLocaleString('en-IN')
+                          : '—'}
+                      </span>
                     </div>
                   </div>
-                </div>
-
-                <div className="text-right shrink-0">
-                  <span className="text-xs font-mono text-zinc-200 block">
-                    {item.runtime}
-                  </span>
-                  <span className="text-[10px] text-zinc-500">
-                    {item.percentile}
-                  </span>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+                  <div className="text-right shrink-0">
+                    <span className="text-[10px] text-zinc-500">Runtime</span>
+                    <span className="text-xs font-mono text-zinc-200 block">
+                      {submission.execution_time == null
+                        ? '—'
+                        : `${submission.execution_time} s`}
+                    </span>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
       </motion.section>
       {selectedProblem && (
         <ProblemEditor
@@ -1589,7 +1034,7 @@ function BottomWorkspaceGrid({ onSolveToast }) {
   );
 }
 
-function ProblemsPage({ onSolveToast }) {
+function ProblemsPage({ onSolveToast, submissions, submissionsLoading, submissionsError }) {
   return (
     <motion.div
       key="problems-view"
@@ -1606,7 +1051,12 @@ function ProblemsPage({ onSolveToast }) {
           Browse, search, and solve coding challenges from the CodeArena database.
         </p>
       </div>
-      <BottomWorkspaceGrid onSolveToast={onSolveToast} />
+      <BottomWorkspaceGrid
+        onSolveToast={onSolveToast}
+        submissions={submissions}
+        submissionsLoading={submissionsLoading}
+        submissionsError={submissionsError}
+      />
     </motion.div>
   );
 }
@@ -1614,17 +1064,22 @@ function ProblemsPage({ onSolveToast }) {
 function ComingSoonPage() {
   return (
     <section className="flex min-h-[55vh] flex-col items-center justify-center rounded-2xl border border-zinc-800/80 bg-zinc-950/80 px-6 text-center">
-      <Trophy className="mb-4 h-10 w-10 text-purple-400" />
-      <h1 className="text-2xl font-semibold text-zinc-100">Contests are coming soon</h1>
-      <p className="mt-2 max-w-md text-sm text-zinc-400">
-        We’re building competitive contests for CodeArena. Check back soon for
-        schedules, rankings, and registration.
+      <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-purple-500/25 bg-purple-500/10 text-purple-300 shadow-[0_0_32px_rgba(168,85,247,0.12)]">
+        <Trophy className="h-8 w-8" />
+      </div>
+      <span className="mb-3 rounded-full border border-purple-500/25 bg-purple-500/10 px-3 py-1 text-[11px] font-medium text-purple-300">
+        Under Development
+      </span>
+      <h1 className="text-2xl font-semibold text-zinc-100">Contests are Coming Soon</h1>
+      <p className="mt-2 max-w-md text-sm leading-relaxed text-zinc-400">
+        Competitive programming contests, leaderboards, and virtual contests are
+        under development. We’ll share more when the feature is ready.
       </p>
     </section>
   );
 }
 
-function AnalyticsPage() {
+function AnalyticsPage({ submissions, submissionsLoading, submissionsError }) {
   return (
     <div className="space-y-6">
       <div>
@@ -1632,12 +1087,16 @@ function AnalyticsPage() {
           Analytics
         </h1>
         <p className="mt-1 text-sm text-zinc-400">
-          Review your daily activity, rating progression, and problem-solving trends.
+          Your submission activity is shown below; performance insights are coming soon.
         </p>
       </div>
       <section aria-label="Daily activity">
         <h2 className="mb-3 text-sm font-semibold text-zinc-200">Daily activity</h2>
-        <ActivityHeatmap />
+        <ActivityHeatmap
+          submissions={submissions}
+          loading={submissionsLoading}
+          error={submissionsError}
+        />
       </section>
       <AnalyticsSection />
     </div>
@@ -1648,6 +1107,13 @@ function SubmissionsPage() {
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const verdictClasses = {
+    Accepted: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
+    'Wrong Answer': 'border-rose-500/25 bg-rose-500/10 text-rose-400',
+    'Compilation Error': 'border-amber-500/25 bg-amber-500/10 text-amber-400',
+    'Time Limit Exceeded': 'border-orange-500/25 bg-orange-500/10 text-orange-400',
+    'Runtime Error': 'border-rose-500/25 bg-rose-500/10 text-rose-400',
+  };
 
   useEffect(() => {
     const token = window.localStorage.getItem('codearena.access_token');
@@ -1657,8 +1123,18 @@ function SubmissionsPage() {
       return;
     }
 
-    getSubmissions(token)
-      .then(setSubmissions)
+    Promise.all([getSubmissions(token), getProblems()])
+      .then(([submissionData, problems]) => {
+        const problemsById = new Map(problems.map((problem) => [problem.id, problem]));
+        setSubmissions(
+          submissionData.map((submission) => ({
+            ...submission,
+            problemTitle:
+              problemsById.get(submission.problem_id)?.title ??
+              `Problem #${submission.problem_id}`,
+          }))
+        );
+      })
       .catch((requestError) => setError(requestError.message))
       .finally(() => setLoading(false));
   }, []);
@@ -1682,10 +1158,11 @@ function SubmissionsPage() {
           <p className="p-5 text-sm text-zinc-400">You haven’t submitted any solutions yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="w-full min-w-[800px] text-left text-sm">
               <thead className="border-b border-zinc-800 bg-zinc-900/60 text-xs uppercase tracking-wide text-zinc-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">Submission</th>
+                  <th className="px-4 py-3 font-medium">Date &amp; Time</th>
                   <th className="px-4 py-3 font-medium">Problem</th>
                   <th className="px-4 py-3 font-medium">Language</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -1697,10 +1174,20 @@ function SubmissionsPage() {
                 {submissions.map((submission) => (
                   <tr key={submission.id} className="hover:bg-zinc-900/40">
                     <td className="px-4 py-3 font-mono text-zinc-400">#{submission.id}</td>
-                    <td className="px-4 py-3">Problem #{submission.problem_id}</td>
+                    <td className="px-4 py-3 text-zinc-400">
+                      {submission.created_at
+                        ? new Date(submission.created_at).toLocaleString('en-IN')
+                        : '—'}
+                    </td>
+                    <td className="px-4 py-3">{submission.problemTitle}</td>
                     <td className="px-4 py-3">{submission.language}</td>
                     <td className="px-4 py-3">
-                      <span className="rounded-md border border-zinc-700 px-2 py-1 text-xs">
+                      <span
+                        className={`rounded-md border px-2 py-1 text-xs ${
+                          verdictClasses[submission.status] ??
+                          'border-zinc-700 bg-zinc-800/50 text-zinc-300'
+                        }`}
+                      >
                         {submission.status}
                       </span>
                     </td>
@@ -1804,6 +1291,10 @@ export default function App() {
   const [activeToast, setActiveToast] = useState(null);
   const [commandOpen, setCommandOpen] = useState(false);
   const [allProblems, setAllProblems] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [dashboardSubmissions, setDashboardSubmissions] = useState([]);
+  const [submissionsLoading, setSubmissionsLoading] = useState(true);
+  const [submissionsError, setSubmissionsError] = useState('');
   const [commandQuery, setCommandQuery] = useState('');
   const [theme, setTheme] = useState(
     () => window.localStorage.getItem('codearena.dashboard.theme') === 'light' ? 'light' : 'dark'
@@ -1827,6 +1318,24 @@ export default function App() {
     getProblems()
       .then(setAllProblems)
       .catch(() => setAllProblems([]));
+  }, []);
+
+  useEffect(() => {
+    const token = window.localStorage.getItem('codearena.access_token');
+    if (!token) {
+      setSubmissionsError('Sign in to view dashboard activity.');
+      setSubmissionsLoading(false);
+      return;
+    }
+
+    getCurrentUser(token)
+      .then(setCurrentUser)
+      .catch(() => setCurrentUser(null));
+
+    getSubmissions(token)
+      .then(setDashboardSubmissions)
+      .catch((requestError) => setSubmissionsError(requestError.message))
+      .finally(() => setSubmissionsLoading(false));
   }, []);
 
   const handleTabChange = (tab) => {
@@ -1878,6 +1387,57 @@ export default function App() {
     }, 3400);
   };
 
+  const userName = [currentUser?.first_name, currentUser?.second_name]
+    .filter(Boolean)
+    .join(' ');
+  const solvedCount = new Set(
+    dashboardSubmissions
+      .filter((submission) => submission.status === 'Accepted')
+      .map((submission) => submission.problem_id)
+  ).size;
+  const statsData = [
+    {
+      id: 'solved',
+      label: 'Problems Solved',
+      value: submissionsLoading
+        ? 'Loading...'
+        : submissionsError
+          ? 'Unavailable'
+          : solvedCount,
+      description: submissionsError
+        ? 'Submission data unavailable'
+        : submissionsLoading
+          ? 'Loading submission data...'
+          : 'Unique problems with an accepted submission',
+      icon: CheckCircle2,
+      accent: 'from-purple-500/20 to-violet-500/5',
+    },
+    {
+      id: 'rank',
+      label: 'Global Rank',
+      value: 'Coming Soon',
+      description: 'Ranking data is not available yet.',
+      icon: Trophy,
+      accent: 'from-indigo-500/20 to-purple-500/5',
+    },
+    {
+      id: 'streak',
+      label: 'Current Streak',
+      value: 'Coming Soon',
+      description: 'Streak tracking is not available yet.',
+      icon: Flame,
+      accent: 'from-fuchsia-500/20 to-purple-500/5',
+    },
+    {
+      id: 'rating',
+      label: 'Contest Rating',
+      value: 'Coming Soon',
+      description: 'Contest rating is not available yet.',
+      icon: TrendingUp,
+      accent: 'from-violet-500/20 to-indigo-500/5',
+    },
+  ];
+
   return (
     <MotionConfig reducedMotion="user">
       {/* Keyframes for Shimmer Skeleton */}
@@ -1919,6 +1479,7 @@ export default function App() {
           setActiveTab={handleTabChange}
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
+          user={currentUser}
         />
 
         {/* Main Content Column */}
@@ -1994,11 +1555,19 @@ export default function App() {
                 <ProblemsPage
                   key="problems-view"
                   onSolveToast={handleSolveToast}
+                  submissions={dashboardSubmissions}
+                  submissionsLoading={submissionsLoading}
+                  submissionsError={submissionsError}
                 />
               ) : activeTab === 'contests' ? (
                 <ComingSoonPage key="contests-view" />
               ) : activeTab === 'analytics' ? (
-                <AnalyticsPage key="analytics-view" />
+                <AnalyticsPage
+                  key="analytics-view"
+                  submissions={dashboardSubmissions}
+                  submissionsLoading={submissionsLoading}
+                  submissionsError={submissionsError}
+                />
               ) : activeTab === 'submissions' ? (
                 <SubmissionsPage key="submissions-view" />
               ) : activeTab === 'settings' ? (
@@ -2023,42 +1592,21 @@ export default function App() {
                     className="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
                   >
                     <div>
-                      <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[11px] font-medium text-purple-300 mb-2.5">
-                        <Zap className="w-3 h-3 text-purple-400" />
-                        <span>Weekly Contest #428 starts in 2d 14h</span>
-                      </div>
                       <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-50">
-                        Welcome back, Alex
+                        Welcome back{userName ? `, ${userName}` : ''}
                       </h1>
                       <p className="text-sm text-zinc-400 mt-1">
-                        You are on an{' '}
-                        <span className="text-zinc-200 font-medium">
-                          18-day streak
-                        </span>
-                        . Solve 2 Medium problems today to stay ahead of 94% of
-                        your peer cohort.
+                        Continue exploring problems and tracking your submissions.
                       </p>
                     </div>
 
                     <TactileButton
                       variant="primary"
-                      onClick={async () => {
-                        if (!allProblems.length) return;
-                        try {
-                          const details = await getProblem(allProblems[0].id);
-                          handleSolveToast(details);
-                        } catch (error) {
-                          handleSolveToast({
-                            id: allProblems[0].id,
-                            title: allProblems[0].title,
-                            description: error.message,
-                          });
-                        }
-                      }}
+                      onClick={() => handleTabChange('problems')}
                       className="px-4 py-2 text-xs self-start sm:self-auto"
                     >
                       <Flame className="w-3.5 h-3.5" />
-                      <span>Daily Challenge</span>
+                      <span>Explore Problems</span>
                     </TactileButton>
                   </motion.div>
 
@@ -2067,19 +1615,28 @@ export default function App() {
                     aria-label="Key Performance Statistics"
                     className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
                   >
-                    {STATS_DATA.map((stat, index) => (
+                    {statsData.map((stat, index) => (
                       <StatCard key={stat.id} stat={stat} index={index} />
                     ))}
                   </section>
 
                   {/* Activity Contribution Heatmap (Requirement D) */}
-                  <ActivityHeatmap />
+                  <ActivityHeatmap
+                    submissions={dashboardSubmissions}
+                    loading={submissionsLoading}
+                    error={submissionsError}
+                  />
 
                   {/* Interactive Analytics Charts (Requirement E) */}
                   <AnalyticsSection />
 
                   {/* Recommended Problems & Recent Submissions (Requirements F & I) */}
-                  <BottomWorkspaceGrid onSolveToast={handleSolveToast} />
+                  <BottomWorkspaceGrid
+                    onSolveToast={handleSolveToast}
+                    submissions={dashboardSubmissions}
+                    submissionsLoading={submissionsLoading}
+                    submissionsError={submissionsError}
+                  />
                 </div>
               )}
             </AnimatePresence>

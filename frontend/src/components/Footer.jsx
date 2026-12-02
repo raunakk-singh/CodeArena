@@ -74,7 +74,7 @@ export default function Footer({ onOpenModal }) {
             <ul className="space-y-2.5 text-sm text-[#A1A1AA]">
               <li>
                 <a
-                  href="https://github.com"
+                  href="https://github.com/raunakk-singh"
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 hover:text-white transition-colors"
@@ -100,6 +100,15 @@ export default function Footer({ onOpenModal }) {
                   <Mail className="w-4 h-4 text-[#F5D6AE]" />
                   <span>Contact</span>
                 </button>
+              </li>
+              <li>
+                <a
+                  href="mailto:raunaksinghyt2@gmail.com"
+                  className="inline-flex items-center gap-2 hover:text-white transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-[#F5D6AE]" />
+                  <span>raunaksinghyt2@gmail.com</span>
+                </a>
               </li>
             </ul>
           </div>

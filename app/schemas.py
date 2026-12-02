@@ -1,5 +1,6 @@
 from pydantic import AnyHttpUrl, BaseModel, EmailStr, Field
 from typing import Literal,Optional
+from datetime import datetime
 
 
 CodeLanguage = Literal[
@@ -58,6 +59,10 @@ class SubmissionOut(BaseModel):
     status: str
     execution_time: Optional[float] = None
     memory_used: Optional[float] = None
+    stdout: Optional[str] = None
+    stderr: Optional[str] = None
+    compile_output: Optional[str] = None
+    created_at: datetime
 
     class Config:
         from_attributes = True
