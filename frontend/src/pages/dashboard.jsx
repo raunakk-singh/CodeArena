@@ -38,6 +38,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { getProblem, getProblems, getSubmissions } from '../services/auth.js';
+import ProblemEditor from '../components/ProblemEditor.jsx';
 
 // ============================================================================
 // DESIGN TOKENS & MOTION CONSTANTS
@@ -1487,33 +1488,6 @@ function BottomWorkspaceGrid({ onSolveToast }) {
           ))}
         </div>
 
-        {selectedProblem && (
-          <div className="mt-3 rounded-xl border border-purple-500/20 bg-purple-500/[0.04] p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-mono text-purple-400">Problem #{selectedProblem.id}</p>
-                <h3 className="mt-1 text-sm font-semibold text-zinc-100">
-                  {selectedProblem.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedProblem(null)}
-                className="text-xs text-zinc-500 hover:text-zinc-200"
-              >
-                Close
-              </button>
-            </div>
-            <p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-zinc-400">
-              {selectedProblem.description}
-            </p>
-            <div className="mt-3 grid gap-2 text-xs text-zinc-400 sm:grid-cols-2">
-              <p><span className="text-zinc-500">Constraints:</span> {selectedProblem.constraints}</p>
-              <p><span className="text-zinc-500">Input:</span> {selectedProblem.input_format}</p>
-              <p><span className="text-zinc-500">Output:</span> {selectedProblem.output_format}</p>
-            </div>
-          </div>
-        )}
       </motion.section>
 
       {/* Recent Activity Feed (Viewport Triggered) */}
@@ -1604,6 +1578,13 @@ function BottomWorkspaceGrid({ onSolveToast }) {
           })}
         </div>
       </motion.section>
+      {selectedProblem && (
+        <ProblemEditor
+          key={selectedProblem.id}
+          problem={selectedProblem}
+          onClose={() => setSelectedProblem(null)}
+        />
+      )}
     </div>
   );
 }

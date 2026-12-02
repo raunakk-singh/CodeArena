@@ -57,6 +57,18 @@ export async function createSubmission(token, submission) {
   return readResponse(response);
 }
 
+export async function runCode(token, runRequest) {
+  const response = await fetch(`${API_BASE_URL}/submissions/run`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(runRequest),
+  });
+  return readResponse(response);
+}
+
 export async function getSubmissions(token) {
   const response = await fetch(`${API_BASE_URL}/submissions/`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -74,4 +86,9 @@ export async function getProblem(id) {
   const response = await fetch(`${API_BASE_URL}/problems/${id}`);
   const data = await readResponse(response);
   return data.data;
+}
+
+export async function getTestCases(id) {
+  const response = await fetch(`${API_BASE_URL}/problems/${id}/testcases/`);
+  return readResponse(response);
 }

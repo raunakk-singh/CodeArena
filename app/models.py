@@ -1,11 +1,24 @@
 from .database import Base
-from sqlalchemy import Column,Integer,String,Text,DateTime,Boolean
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.sql.sqltypes import TIMESTAMP
-from sqlalchemy.sql import func
+from sqlalchemy.sql import func, text
 
 
 class Problems(Base):
   __tablename__="problems"
+  __table_args__ = (
+    UniqueConstraint("source", "original_id", name="uq_problems_source_original_id"),
+  )
   id=Column(Integer,primary_key=True,nullable=False)
   title=Column(String(200),nullable=False)
   description=Column(String,nullable=False)
@@ -13,6 +26,14 @@ class Problems(Base):
   constraints=Column(Text,nullable=False)
   input_format = Column(Text, nullable=False)
   output_format = Column(Text, nullable=False)
+  source = Column(String(100), nullable=False, default="custom", server_default=text("'custom'"))
+  source_url = Column(Text, nullable=True)
+  original_id = Column(String(255), nullable=True)
+  tags = Column(JSON, nullable=False, default=list, server_default=text("'[]'"))
+  time_limit = Column(Float, nullable=False, default=2.0, server_default=text("2.0"))
+  memory_limit = Column(Integer, nullable=False, default=128000, server_default=text("128000"))
+  execution_mode = Column(String(20), nullable=False, default="stdin", server_default=text("'stdin'"))
+  starter_code = Column(JSON, nullable=True)
   created_at=Column(DateTime(timezone=True),server_default=func.now(),nullable=False)
   
 class Users(Base):

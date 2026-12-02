@@ -1,0 +1,28 @@
+services:
+  server:
+    image: judge0/judge0:1.13.1
+    container_name: codearena-judge0-server
+    volumes:
+      - ./judge0-v1.13.1/judge0.conf:/judge0.conf:ro
+    ports:
+      - "127.0.0.1:2358:2358"
+    privileged: true
+    restart: unless-stopped
+    networks:
+      - judge0
+
+  workers:
+    image: judge0/judge0:1.13.1
+    container_name: codearena-judge0-workers
+    command: ["./scripts/workers"]
+    volumes:
+      - ./judge0-v1.13.1/judge0.conf:/judge0.conf:ro
+    privileged: true
+    restart: unless-stopped
+    networks:
+      - judge0
+
+networks:
+  judge0:
+    external: true
+    name: codearena-judge0
