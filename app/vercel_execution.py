@@ -6,6 +6,9 @@ from typing import Any
 
 from dotenv import load_dotenv
 from vercel import sandbox
+import logging
+
+logger = logging.getLogger(__name__)
 from vercel.sandbox import (
     NetworkPolicy,
     SandboxResources,
@@ -208,11 +211,11 @@ async def _execute_batch(
                 )
 
             return results
-
     except SandboxExecutionError:
         raise
 
     except Exception as error:
+        logger.exception("Vercel Sandbox execution failed")
         raise SandboxExecutionError(
             "Vercel Sandbox execution failed."
         ) from error
