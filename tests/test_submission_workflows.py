@@ -23,6 +23,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import models, oauth2
+from app.config import settings
 from app.database import Base, get_db
 from app.routers import submissions, test_case
 from app.vercel_execution import SandboxExecutionError
@@ -215,6 +216,106 @@ class SubmissionWorkflowTests(unittest.TestCase):
             saved = session.query(models.Submission).one()
             self.assertEqual(saved.user_id, self.user_id)
             self.assertEqual(saved.status, "Accepted")
+
+    def test_onlinecompiler_submit_preserves_hidden_test_privacy(self):
+        problem_id = self._problem()
+
+        with self.session_factory() as session:
+            session.add_all(
+                [
+                    models.TestCases(
+                        problem_id=problem_id,
+                        input_data="2 3\n",
+                        expected_out="5\n",
+                        is_hidden=False,
+                    ),
+                    models.TestCases(
+                        problem_id=problem_id,
+                        input_data="private input",
+                        expected_out="private expected output",
+                        is_hidden=True,
+                    ),
+                ]
+            )
+            session.commit()
+
+        online_results = [
+            {
+                **self._result("5\n"),
+                "hidden": False,
+                "verdict": "accepted",
+            },
+            {
+                "status": {"id": 3},
+                "stdout": None,
+                "stderr": None,
+                "compile_output": "",
+                "time": None,
+                "memory": None,
+                "verdict": "accepted",
+                "hidden": True,
+            },
+        ]
+        with (
+            patch.object(settings, "execution_provider", "onlinecompiler"),
+            patch(
+                "app.routers.submissions.execute_onlinecompiler_batch",
+                return_value=online_results,
+            ) as execute,
+        ):
+            response = self.client.post(
+                "/submissions/",
+                json={
+                    "problem_id": problem_id,
+                    "source_code": "int main(){return 0;}",
+                    "language": "cpp",
+                },
+            )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["status"], "Accepted")
+        self.assertEqual(response.json()["test_cases_passed"], 2)
+        self.assertNotIn("private input", response.text)
+        self.assertNotIn("private expected output", response.text)
+        self.assertEqual(
+            execute.call_args.kwargs["hidden_flags"],
+            [False, True],
+        )
+        self.assertEqual(
+            execute.call_args.kwargs["expected_outputs"],
+            ["5\n", "private expected output"],
+        )
+
+    def test_onlinecompiler_run_reports_wrong_answer_as_failed(self):
+        problem_id = self._problem()
+        result = {
+            **self._result(stdout="29\n"),
+            "status": {"id": 4},
+            "hidden": False,
+            "verdict": "wrong_answer",
+        }
+
+        with (
+            patch.object(settings, "execution_provider", "onlinecompiler"),
+            patch(
+                "app.routers.submissions.execute_onlinecompiler_batch",
+                return_value=[result],
+            ),
+        ):
+            response = self.client.post(
+                "/submissions/run",
+                json={
+                    "problem_id": problem_id,
+                    "source_code": "int main(){return 0;}",
+                    "language": "cpp",
+                    "stdin": "10 20",
+                    "expected_output": "30",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "Wrong Answer")
+        self.assertFalse(response.json()["passed"])
 
     def test_hidden_cases_are_not_returned_by_public_test_case_endpoint(self):
         problem_id = self._problem()

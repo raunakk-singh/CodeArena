@@ -5,9 +5,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from .. import models, oauth2
+from ..config import settings
 from ..database import get_db
+from ..onlinecompiler_execution import (
+    OnlineCompilerExecutionError,
+    execute_cpp_batch as execute_onlinecompiler_batch,
+)
 from ..vercel_execution import (
-    execute_cpp_batch,
+    execute_cpp_batch as execute_vercel_batch,
     SandboxExecutionError,
 )
 from ..schemas import (
@@ -23,6 +28,29 @@ router = APIRouter(
     prefix="/submissions",
     tags=["submissions"]
 )
+
+
+def execute_cpp_batch(
+    source_code: str,
+    inputs: list[str],
+    time_limit: float = 2,
+    expected_outputs: list[str] | None = None,
+    hidden_flags: list[bool] | None = None,
+) -> list[dict]:
+    if settings.execution_provider == "onlinecompiler":
+        return execute_onlinecompiler_batch(
+            source_code,
+            inputs,
+            time_limit,
+            expected_outputs=expected_outputs,
+            hidden_flags=hidden_flags,
+        )
+
+    return execute_vercel_batch(
+        source_code,
+        inputs,
+        time_limit,
+    )
 
 
 def _output_matches(actual: str, expected: str) -> bool:
@@ -50,6 +78,7 @@ def _judge_verdict(result: dict) -> str:
         6: "Compilation Error",
         7: "Runtime Error",
         8: "Memory Limit Exceeded",
+        9: "Output Limit Exceeded",
         13: "Internal Error",
     }
 
@@ -57,6 +86,11 @@ def _judge_verdict(result: dict) -> str:
 
 
 def _execution_status(result: dict, expected_output: str) -> tuple[str, bool]:
+    if result.get("hidden") is True:
+        if result.get("verdict") == "accepted":
+            return "Accepted", True
+        return _judge_verdict(result), False
+
     if (result.get("status") or {}).get("id") in (3, 4):
         matches = _output_matches(
             result.get("stdout") or "",
@@ -85,16 +119,24 @@ def _validate_language(language: str):
         )
 
 
-def _execute(source_code: str, inputs: list[str], time_limit: float):
+def _execute(
+    source_code: str,
+    inputs: list[str],
+    time_limit: float,
+    expected_outputs: list[str] | None = None,
+    hidden_flags: list[bool] | None = None,
+):
 
     try:
         return execute_cpp_batch(
             source_code,
             inputs,
             time_limit,
+            expected_outputs=expected_outputs,
+            hidden_flags=hidden_flags,
         )
 
-    except SandboxExecutionError as error:
+    except (SandboxExecutionError, OnlineCompilerExecutionError) as error:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(error),
@@ -133,6 +175,12 @@ def run_code(
         request.source_code,
         [request.stdin],
         float(problem.time_limit),
+        expected_outputs=(
+            [request.expected_output]
+            if request.expected_output is not None
+            else None
+        ),
+        hidden_flags=[False],
     )
 
     result = results[0]
@@ -141,7 +189,7 @@ def run_code(
     output_status = _judge_verdict(result)
 
     if (
-        result["status"]["id"] == 3
+        result["status"]["id"] in (3, 4)
         and request.expected_output is not None
     ):
         output_status, passed = _execution_status(
@@ -203,11 +251,21 @@ def submission(
         str(test_case.input_data)
         for test_case in test_cases
     ]
+    expected_outputs = [
+        str(test_case.expected_out)
+        for test_case in test_cases
+    ]
+    hidden_flags = [
+        bool(test_case.is_hidden)
+        for test_case in test_cases
+    ]
 
     results = _execute(
         submission.source_code,
         inputs,
         float(problem.time_limit),
+        expected_outputs=expected_outputs,
+        hidden_flags=hidden_flags,
     )
 
     passed_count = 0

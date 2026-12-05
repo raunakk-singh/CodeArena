@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -34,6 +36,11 @@ class Settings(BaseSettings):
     vercel_team_id: str | None = None
     vercel_project_id: str | None = None
     vercel_gcc_snapshot_id: str | None = None
+
+    # Keep the existing provider active unless the deployment opts into OnlineCompiler.
+    execution_provider: Literal["vercel", "onlinecompiler"] = "vercel"
+    onlinecompiler_api_key: str | None = None
+    onlinecompiler_base_url: str = "https://api.onlinecompiler.io"
 
 
 settings = Settings()
