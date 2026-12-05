@@ -15,3 +15,8 @@ __pycache__/
 judge0-local/judge0-v1.13.1/judge0.conf
 
 # Vercel Sandbox POC
+# Database backups
+*.dump
+*.sql
+backups/
+
