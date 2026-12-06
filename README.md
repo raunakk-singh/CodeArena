@@ -10,7 +10,7 @@
 
 **CodeArena is a full-stack competitive programming practice platform for discovering problems, editing C++ solutions, running code against test input, and tracking submitted results.**
 
-> Live deployment URLs are not documented in the repository. This README does not infer or publish an unverified deployment.
+**Live app:** [code-arena-main-eight.vercel.app](https://code-arena-main-eight.vercel.app)
 
 ## Table of Contents
 
@@ -247,16 +247,11 @@ CodeArena/
 
 ## Live Demo
 
-No live frontend or backend deployment URL is verifiable from the checked-in repository metadata. Do not use the unrelated `code-arena.vercel.app` or `codearena.vercel.app` domains without independent confirmation because they do not map to a verified URL in this repository.
+Open the deployed frontend at [https://code-arena-main-eight.vercel.app](https://code-arena-main-eight.vercel.app).
 
-The repository includes Vercel configuration and a Vercel project name (`code-arena`), but the project alias and deployment URL are not stored with the source.
-
-Once a verified deployment is available, access it as follows:
-
-- Open the frontend URL.
 - Create an account or sign in.
 - Open `/dashboard` for the authenticated workspace.
-- Open `/docs` or `/redoc` on the FastAPI backend for API documentation.
+- The backend deployment URL is not listed here; the frontend must be configured with the deployed API base URL.
 
 ## Installation and Local Setup
 
