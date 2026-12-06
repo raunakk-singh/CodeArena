@@ -48,11 +48,13 @@ The repository also includes a TACO dataset importer that can analyze and import
 
 ## Screenshots
 
-> Screenshots are not currently included in the repository.
 
-<!-- Add a screenshot after capturing the live UI:
-![CodeArena dashboard](docs/screenshots/dashboard.png)
--->
+<img width="1917" height="915" alt="Screenshot 2026-12-06 235416" src="https://github.com/user-attachments/assets/4253fc30-34dd-4b3a-a46f-d4dd5a2cca94" />
+<img width="1917" height="920" alt="Screenshot 2026-12-06 235403" src="https://github.com/user-attachments/assets/0c7aa132-e605-4ffc-b188-076f120084cb" />
+<img width="1915" height="892" alt="Screenshot 2026-12-06 235434" src="https://github.com/user-attachments/assets/bcddd052-8440-4b6b-9e59-57cc8f68fca7" />
+
+
+
 
 ## Implemented Features
 
